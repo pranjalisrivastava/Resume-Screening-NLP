@@ -3,6 +3,7 @@ import pickle
 import nltk
 import re
 import html
+import base64
 import textwrap
 from pathlib import Path
 from datetime import datetime
@@ -14,14 +15,17 @@ try:
 except ImportError:
     PdfReader = None
 
+LOGO_PATH = Path(__file__).parent / "assets" / "resumatch-mark.png"
+LOGO_DATA_URI = f"data:image/png;base64,{base64.b64encode(LOGO_PATH.read_bytes()).decode('ascii')}"
+
 # ------------------------------------------------------------
 # PAGE CONFIGURATION
 # ------------------------------------------------------------
 st.set_page_config(
-    page_title="ResumeIQ | Resume Screening",
-    page_icon="📄",
+    page_title="Your Resume. Your Potential. Your Next Role.",
+    page_icon=str(LOGO_PATH),
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 # ------------------------------------------------------------
@@ -31,177 +35,257 @@ st.markdown(
     """
     <style>
     :root {
-        --primary: #635bdb;
-        --primary-dark: #4338a8;
-        --accent: #e34d65;
-        --ink: #18243b;
-        --muted: #71809b;
+        --primary: #2454d6;
+        --primary-dark: #1944b8;
+        --accent: #39a879;
+        --ink: #172033;
+        --muted: #737b89;
         --surface: #ffffff;
-        --page: #f5f7fc;
-        --border: #e4e9f3;
+        --page: #f7f6f3;
+        --border: #e9e7e2;
     }
 
     html, body, [data-testid="stAppViewContainer"] {
         background: var(--page);
         color: var(--ink);
-        font-family: Inter, "Segoe UI", sans-serif;
+        font-family: "Times New Roman", Times, serif;
     }
 
-    [data-testid="stHeader"] {
-        background: rgba(245, 247, 252, 0.92);
+    [data-testid="stAppViewContainer"] *,
+    [data-testid="stAppViewContainer"] *::before,
+    [data-testid="stAppViewContainer"] *::after {
+        font-family: "Times New Roman", Times, serif !important;
+    }
+
+    [data-testid="stHeader"],
+    [data-testid="stToolbar"] {
+        display: none;
     }
 
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #171c35 0%, #222747 100%);
-        border-right: 1px solid rgba(255,255,255,.08);
+        display: none;
     }
 
-    [data-testid="stSidebar"] * {
-        color: #eef1ff !important;
+    [data-testid="stSidebarCollapsedControl"] {
+        display: none;
     }
 
-    [data-testid="stSidebar"] [data-testid="stRadio"] label {
-        padding: 7px 10px;
-        border-radius: 9px;
+    [data-testid="stMainBlockContainer"],
+    .block-container {
+        width: 100%;
+        max-width: 1440px;
+        box-sizing: border-box;
+        margin: 0 auto;
+        padding-top: 1.1rem;
+        padding-left: clamp(16px, 3vw, 44px);
+        padding-right: clamp(16px, 3vw, 44px);
+        padding-bottom: 2rem;
     }
 
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
-        background: rgba(255,255,255,.08);
-    }
-
-    .brand-block {
-        padding: 18px 16px 22px;
-        margin-bottom: 20px;
-        border-bottom: 1px solid rgba(255,255,255,.14);
-    }
-
-    .brand-logo {
-        width: 44px;
-        height: 44px;
-        display: inline-flex;
+    .top-brand {
+        display: flex;
         align-items: center;
-        justify-content: center;
-        border-radius: 13px;
-        background: linear-gradient(135deg, #7569ed, #e34d65);
-        font-size: 22px;
-        margin-bottom: 12px;
+        gap: 11px;
+        min-height: 58px;
     }
 
-    .brand-name {
-        font-size: 24px;
+    .top-brand-logo {
+        width: 42px;
+        height: 42px;
+        object-fit: contain;
+        display: block;
+    }
+
+    .top-brand-copy {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+    }
+
+    .top-brand-name {
+        color: #182033;
+        font-size: 19px;
         font-weight: 800;
-        letter-spacing: -.6px;
-        color: #fff;
     }
 
-    .brand-caption {
-        color: #aab4d5;
-        font-size: 11px;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
+    .top-brand-caption {
+        color: #667085;
+        font-size: 12px;
         margin-top: 4px;
     }
 
-    .sidebar-status {
-        margin-top: 28px;
-        padding: 15px;
-        background: rgba(255,255,255,.07);
-        border: 1px solid rgba(255,255,255,.09);
-        border-radius: 13px;
-        font-size: 12px;
-        color: #b9c4e5;
+    .top-actions {
+        display: flex;
+        min-height: 58px;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 8px;
     }
 
-    .status-dot {
-        color: #5ce0a0;
-        font-size: 15px;
-        margin-right: 7px;
+    .top-status {
+        display: inline-block;
+        white-space: nowrap;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: #e8f6ee;
+        color: #268355;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    [data-testid="stRadio"] [role="radiogroup"] {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: center;
+        gap: 5px;
+        min-height: 62px;
+        align-items: center;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: #ffffff;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(.top-brand) {
+        position: relative;
+        align-items: center;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(.top-brand) > div[data-testid="stColumn"]:has([data-testid="stRadio"]) {
+        position: absolute !important;
+        left: 50%;
+        transform: translateX(-50%);
+        width: clamp(520px, 42vw, 620px) !important;
+        max-width: 620px;
+        z-index: 5;
+    }
+
+    div[data-testid="stHorizontalBlock"]:has(.top-brand) > div[data-testid="stColumn"]:has(.top-actions) {
+        margin-left: auto;
+    }
+
+    [data-testid="stRadioOption"] > div > div:first-child {
+        display: none;
+    }
+
+    [data-testid="stRadio"] label {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 10px 14px;
+        border-radius: 999px;
+        color: #4d5665 !important;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    [data-testid="stRadio"] label:has(input:checked) {
+        background: #f0eee9;
+        color: #182033 !important;
+        font-weight: 700;
     }
 
     .hero {
-        padding: 36px 40px;
-        border-radius: 22px;
-        background: linear-gradient(115deg, #282b58 0%, #6354c6 68%, #7666e8 100%);
-        color: white;
-        margin-bottom: 26px;
-        box-shadow: 0 15px 35px rgba(70, 63, 160, .12);
+        min-height: 150px;
+        padding: 26px 8px 24px 0;
+        color: var(--ink);
+        margin-bottom: 14px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
     }
 
     .hero-kicker {
-        color: #d6d2ff;
-        font-size: 12px;
+        display: inline-block;
+        align-self: flex-start;
+        color: #2454bb;
+        background: #e9f0ff;
+        border-radius: 999px;
+        padding: 6px 11px;
+        font-size: 11px;
         font-weight: 700;
-        letter-spacing: 1.6px;
-        text-transform: uppercase;
-        margin-bottom: 12px;
+        letter-spacing: .3px;
+        margin-bottom: 10px;
     }
 
     .hero h1 {
-        color: #fff;
-        font-size: 34px;
-        line-height: 1.2;
-        margin: 0 0 12px 0;
+        color: var(--ink);
+        font-size: clamp(30px, 3vw, 38px);
+        line-height: 1.15;
+        margin: 0 0 9px 0;
         letter-spacing: -.8px;
     }
 
     .hero p {
-        color: #e7e6ff;
-        font-size: 15px;
+        color: var(--muted);
+        font-size: 16px;
         margin: 0;
         max-width: 780px;
-        line-height: 1.7;
+        line-height: 1.6;
+    }
+
+    .accepted-files {
+        display: inline-block;
+        margin-top: 0;
+        padding: 7px 11px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: #fff;
+        color: #485366;
+        font-size: 12px;
+        white-space: nowrap;
     }
 
     .metric-card {
         background: white;
         border: 1px solid var(--border);
-        border-radius: 17px;
-        padding: 22px 24px;
-        min-height: 142px;
-        box-shadow: 0 5px 18px rgba(29, 45, 84, .035);
+        border-radius: 13px;
+        padding: 19px 20px;
+        min-height: 120px;
+        box-shadow: 0 4px 12px rgba(29, 36, 50, .025);
     }
 
     .metric-label {
-        color: #7b86a1;
-        font-size: 11px;
+        color: #596274;
+        font-size: 13px;
         font-weight: 800;
-        letter-spacing: 1px;
-        text-transform: uppercase;
+        letter-spacing: .4px;
     }
 
     .metric-value {
-        color: #202b49;
-        font-size: 32px;
+        color: #171d2b;
+        font-size: 30px;
         font-weight: 800;
-        margin-top: 12px;
+        margin-top: 8px;
         line-height: 1.2;
     }
 
     .metric-note {
-        color: #8a95ac;
-        font-size: 12px;
-        margin-top: 10px;
+        color: #697386;
+        font-size: 13px;
+        margin-top: 6px;
     }
 
     .section-title {
-        color: #202b49;
-        font-size: 22px;
+        color: #202838;
+        font-size: 18px;
         font-weight: 800;
-        margin: 25px 0 7px;
+        margin: 10px 0 5px;
     }
 
     .section-subtitle {
-        color: #7b86a1;
-        font-size: 14px;
-        margin-bottom: 18px;
+        color: #667085;
+        font-size: 12px;
+        margin-bottom: 12px;
     }
 
     .info-card {
         background: white;
         border: 1px solid var(--border);
-        border-radius: 16px;
-        padding: 22px;
-        box-shadow: 0 5px 18px rgba(29, 45, 84, .035);
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: 0 4px 12px rgba(29, 36, 50, .025);
         height: 100%;
     }
 
@@ -218,16 +302,28 @@ st.markdown(
         margin: 0;
     }
 
-    .category-chip {
-        display: inline-block;
-        padding: 8px 12px;
-        margin: 5px 6px 5px 0;
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 8px;
+    }
+
+    .category-box {
+        min-height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 10px 12px;
         border: 1px solid #e2e5f6;
-        border-radius: 999px;
-        background: #f0f1ff;
+        border-radius: 10px;
+        background: #f7f8ff;
         color: #5147b6;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 700;
+        box-shadow: 0 3px 8px rgba(29, 36, 50, .025);
+        box-sizing: border-box;
     }
 
     .result-box {
@@ -255,10 +351,149 @@ st.markdown(
 
     .app-footer {
         text-align: center;
-        color: #8792aa;
-        font-size: 12px;
+        color: #667085;
+        font-size: 13px;
         padding: 30px 10px 15px;
         line-height: 1.8;
+    }
+
+    .dashboard-panel-anchor {
+        display: none;
+    }
+
+    div[data-testid="stColumn"]:has(.dashboard-panel-anchor) {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px 21px;
+        box-shadow: 0 4px 12px rgba(29, 36, 50, .025);
+    }
+
+    .dashboard-section-space {
+        height: 14px;
+    }
+
+    .panel-title {
+        color: #202838;
+        font-size: 17px;
+        font-weight: 800;
+        margin: 0 0 12px;
+    }
+
+    .process-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 12px;
+    }
+
+    .process-engine {
+        color: #596274;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .panel-copy {
+        color: #667085;
+        font-size: 14px;
+        line-height: 1.55;
+        margin: 0 0 10px;
+    }
+
+    .recent-empty {
+        display: flex;
+        min-height: 90px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #f3f1ec;
+        color: #5d6675;
+        text-align: center;
+        font-size: 12px;
+        padding: 12px;
+    }
+
+    .recent-empty strong {
+        color: #353c48;
+        font-size: 13px;
+        margin: 5px 0 2px;
+    }
+
+    .recent-record {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 0;
+        border-bottom: 1px solid #efede8;
+        color: #555f70;
+        font-size: 11px;
+    }
+
+    .recent-record:last-child {
+        border-bottom: 0;
+    }
+
+    .recent-category {
+        border-radius: 999px;
+        background: #eef3ff;
+        color: #2854b8;
+        padding: 4px 7px;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    .panel-footnote {
+        color: #667085;
+        font-size: 12px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #efede8;
+    }
+
+    .process-step {
+        min-height: 112px;
+        padding: 16px 18px;
+        border: 1px solid #e7e9ef;
+        border-radius: 12px;
+        background: #fbfcff;
+        box-sizing: border-box;
+    }
+
+    .process-number {
+        display: none;
+    }
+
+    .process-step > div {
+        width: 100%;
+    }
+
+    .process-step h3 {
+        color: #2854b8;
+        font-size: 15px;
+        margin: 0 0 7px;
+        line-height: 1.2;
+    }
+
+    .process-step p {
+        color: #4f5b70;
+        font-size: 14px;
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    .system-overview {
+        color: #667085;
+        font-size: 13px;
+        line-height: 1.65;
+    }
+
+    .system-overview strong {
+        color: #303948;
     }
 
     div.stButton > button {
@@ -266,7 +501,8 @@ st.markdown(
         color: white;
         border: 0;
         border-radius: 10px;
-        padding: 10px 18px;
+        padding: 12px 18px;
+        font-size: 14px;
         font-weight: 700;
         transition: .2s ease;
     }
@@ -279,10 +515,79 @@ st.markdown(
     }
 
     [data-testid="stFileUploader"] {
-        background: white;
-        border: 1px dashed #b9bee0;
-        border-radius: 15px;
-        padding: 12px;
+        background: #ffffff;
+        border: 1px dashed #d9d6ce;
+        border-radius: 11px;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    [data-testid="stFileUploader"] label {
+        color: #35415d !important;
+        display: none;
+    }
+
+    [data-testid="stFileUploader"] section {
+        background: #f5f7fc !important;
+        border: 1px dashed #b9bee0 !important;
+        min-height: 58px;
+        padding: 8px 10px;
+        overflow: hidden;
+    }
+
+    [data-testid="stFileUploader"] section,
+    [data-testid="stFileUploader"] section span,
+    [data-testid="stFileUploader"] section small {
+        color: #4b5672 !important;
+    }
+
+    [data-testid="stFileUploader"] section button {
+        background: #635bdb !important;
+        border: 0 !important;
+        border-radius: 8px !important;
+        color: #ffffff !important;
+        min-height: 42px !important;
+        height: 42px !important;
+        width: 92px !important;
+        padding: 0 18px !important;
+        margin: 0 !important;
+        font-size: 0 !important;
+        font-weight: 700 !important;
+        white-space: nowrap;
+        line-height: 42px !important;
+    }
+
+    [data-testid="stFileUploader"] section button * {
+        color: #ffffff !important;
+        fill: #ffffff !important;
+    }
+
+    [data-testid="stFileUploader"] section button svg {
+        display: none !important;
+    }
+
+    [data-testid="stFileUploader"] section button > div,
+    [data-testid="stFileUploader"] section button > span,
+    [data-testid="stFileUploader"] section button > svg {
+        display: none !important;
+    }
+
+    [data-testid="stFileUploader"] section button p {
+        display: none !important;
+    }
+
+    [data-testid="stFileUploader"] section button::after {
+        content: "Upload";
+        display: inline-block;
+        color: #ffffff;
+        font-family: "Times New Roman", Times, serif;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 42px;
+    }
+
+    [data-testid="stFileUploader"] section button:hover {
+        background: #5145bd !important;
     }
 
     [data-testid="stDataFrame"] {
@@ -291,9 +596,145 @@ st.markdown(
         overflow: hidden;
     }
 
-    @media (max-width: 800px) {
-        .hero { padding: 28px 24px; }
-        .hero h1 { font-size: 27px; }
+    @media (max-width: 1100px) {
+        [data-testid="stMainBlockContainer"],
+        .block-container {
+            max-width: 100%;
+            padding-left: 24px;
+            padding-right: 24px;
+        }
+    }
+
+    @media (max-width: 900px) {
+        div[data-testid="stHorizontalBlock"]:has(.top-brand) {
+            flex-wrap: wrap;
+            row-gap: 8px;
+        }
+
+        .category-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.top-brand) > div[data-testid="stColumn"]:has(.top-brand),
+        div[data-testid="stHorizontalBlock"]:has(.top-brand) > div[data-testid="stColumn"]:has(.top-actions) {
+            flex: 1 1 45% !important;
+            min-width: 0;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.top-brand) > div[data-testid="stColumn"]:has([data-testid="stRadio"]) {
+            position: static !important;
+            transform: none;
+            width: 100% !important;
+            max-width: none;
+            order: 3;
+            flex: 1 1 100% !important;
+            min-width: 0;
+        }
+
+        [data-testid="stRadio"] [role="radiogroup"] {
+            flex-wrap: wrap;
+            width: 100%;
+            border-radius: 14px;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.dashboard-panel-anchor) {
+            flex-wrap: wrap;
+            row-gap: 14px;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.dashboard-panel-anchor) > div[data-testid="stColumn"] {
+            flex: 1 1 100% !important;
+            min-width: 0;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.hero) > div[data-testid="stColumn"] {
+            flex: 1 1 100% !important;
+            min-width: 0;
+        }
+
+        .accepted-files {
+            margin-top: 0;
+        }
+
+        div[data-testid="stColumn"]:has(.dashboard-panel-anchor) {
+            padding: 16px;
+        }
+    }
+
+    @media (max-width: 640px) {
+        [data-testid="stMainBlockContainer"],
+        .block-container {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+
+        .category-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .hero {
+            min-height: 130px;
+            padding: 20px 0;
+            margin-bottom: 10px;
+        }
+
+        .top-brand {
+            min-height: 40px;
+        }
+
+        .top-status {
+            display: block;
+            margin-top: 0;
+            text-align: right;
+        }
+
+        [data-testid="stRadio"] [role="radiogroup"] {
+            justify-content: flex-start;
+        }
+
+        [data-testid="stRadioGroup"] > div {
+            flex: 1 1 calc(50% - 6px);
+            min-width: 0;
+        }
+
+        [data-testid="stRadio"] label {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 7px 5px;
+            text-align: center;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.metric-card) {
+            flex-wrap: wrap;
+            row-gap: 10px;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="stColumn"] {
+            flex: 1 1 100% !important;
+            min-width: 0;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.process-step) {
+            flex-wrap: wrap;
+            row-gap: 6px;
+        }
+
+        div[data-testid="stHorizontalBlock"]:has(.process-step) > div[data-testid="stColumn"] {
+            flex: 1 1 100% !important;
+            min-width: 0;
+        }
+
+        .hero h1 {
+            font-size: 23px;
+        }
+
+        .accepted-files {
+            margin-top: 4px;
+        }
+
+        .app-footer {
+            padding-top: 20px;
+        }
     }
     </style>
     """,
@@ -488,9 +929,9 @@ def render_footer():
         textwrap.dedent(
             """
             <footer class="app-footer">
-                <strong style="color:#635bdb;">ResumeIQ</strong> · Smart Resume Screening System<br>
+                <strong style="color:#2454d6;">ResuMatch</strong> · Smart Resume Screening System<br>
                 Built with Python, Streamlit, NLP and Machine Learning<br>
-                © 2026 ResumeIQ · Resume classification support tool
+                © 2026 ResuMatch · Resume classification support tool
             </footer>
             """
         ),
@@ -508,43 +949,102 @@ def add_history(filename, category, text_length):
     st.session_state.screening_history.insert(0, record)
 
 
+def analyze_uploaded_files(uploaded_files, classifier, vectorizer, lemmatizer, stop_words):
+    results = []
+    progress = st.progress(0, text="Starting resume analysis...")
+
+    for index, uploaded_file in enumerate(uploaded_files):
+        progress.progress(
+            (index + 1) / len(uploaded_files),
+            text=f"Analyzing {uploaded_file.name}...",
+        )
+
+        try:
+            resume_text = extract_resume_text(uploaded_file)
+            if not resume_text.strip():
+                raise ValueError("No text could be extracted. This may be a scanned PDF.")
+
+            category = predict_resume(
+                resume_text,
+                classifier,
+                vectorizer,
+                lemmatizer,
+                stop_words,
+            )
+
+            file_signature = f"{uploaded_file.name}:{len(uploaded_file.getvalue())}:{category}"
+            if file_signature not in st.session_state.processed_files:
+                add_history(uploaded_file.name, category, len(resume_text))
+                st.session_state.processed_files.add(file_signature)
+
+            results.append(
+                {
+                    "Resume": uploaded_file.name,
+                    "Predicted Category": category,
+                    "Characters Extracted": len(resume_text),
+                    "Status": "Completed",
+                }
+            )
+        except Exception as exc:
+            results.append(
+                {
+                    "Resume": uploaded_file.name,
+                    "Predicted Category": "—",
+                    "Characters Extracted": 0,
+                    "Status": f"Error: {exc}",
+                }
+            )
+
+    progress.empty()
+    return results
+
+
+def navigate_to_resume_screening():
+    st.session_state.selected_page = "Resume Screening"
+
+
+def handle_dashboard_screening_click():
+    if st.session_state.get("dashboard_resume_uploader"):
+        st.session_state.dashboard_screening_requested = True
+    else:
+        navigate_to_resume_screening()
+
+
 # ------------------------------------------------------------
-# SIDEBAR NAVIGATION
+# TOP NAVIGATION
 # ------------------------------------------------------------
-with st.sidebar:
+brand_column, navigation_column, status_column = st.columns([1.8, 5.2, 1.6])
+with brand_column:
     st.markdown(
         textwrap.dedent(
-            """
-            <div class="brand-block">
-                <div class="brand-logo">📄</div>
-                <div class="brand-name">ResumeIQ</div>
-                <div class="brand-caption">Smart Resume Screening</div>
+            f"""
+            <div class="top-brand">
+                <img class="top-brand-logo" src="{LOGO_DATA_URI}" alt="ResuMatch logo">
+                <span class="top-brand-copy">
+                    <span class="top-brand-name">ResuMatch</span>
+                    <span class="top-brand-caption">Smart Screening</span>
+                </span>
             </div>
             """
         ),
         unsafe_allow_html=True,
     )
 
+with navigation_column:
     selected_page = st.radio(
         "NAVIGATION",
         ["Dashboard", "Resume Screening", "Screening History", "About Project"],
         label_visibility="collapsed",
+        key="selected_page",
+        horizontal=True,
     )
 
+with status_column:
     st.markdown(
-        textwrap.dedent(
-            """
-            <div class="sidebar-status">
-                <span class="status-dot">●</span><strong>System Overview</strong><br><br>
-                Classification engine<br>
-                <b>NLP + TF-IDF + ML</b><br><br>
-                Supported files<br>
-                <b>PDF · TXT</b><br><br>
-                ResumeIQ helps organize resume screening. Predictions should be reviewed
-                by a human recruiter.
-            </div>
-            """
-        ),
+        '<div class="top-actions">'
+        '<div class="top-status">● NLP + ML Ready</div>'
+        '<div class="accepted-files">📁 &nbsp; Accepts PDF · TXT</div>'
+        '</div>',
         unsafe_allow_html=True,
     )
 
@@ -572,9 +1072,9 @@ except Exception as exc:
 # ------------------------------------------------------------
 if selected_page == "Dashboard":
     render_hero(
-        "SMART RESUME SCREENING · RESUMEIQ",
-        "Resume Screening Dashboard",
-        "Analyze resumes, identify professional categories, and simplify candidate screening with NLP and machine learning.",
+        "SMART RESUME SCREENING",
+        "Your Resume. Your Potential. Your Next Role.",
+        "Analyze resumes, spot the right job categories, and keep candidate screening simple with NLP and machine learning.",
     )
 
     history = st.session_state.screening_history
@@ -589,41 +1089,120 @@ if selected_page == "Dashboard":
     with c3:
         render_metric("Classification Engine", "NLP + ML", "TF-IDF features with trained classifier")
 
-    st.markdown('<div class="section-title">Get Started</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="section-subtitle">Upload one or multiple resumes and let ResumeIQ predict a professional category for each candidate.</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="dashboard-section-space"></div>', unsafe_allow_html=True)
 
     if not model_ready:
         st.error(f"Model setup issue: {model_error}")
         st.info("Keep clf.pkl and tfidf.pkl in the same folder as app.py, then install the required packages.")
 
-    if st.button("Start Resume Screening  →", use_container_width=True):
-        st.session_state.page_from_dashboard = "Resume Screening"
-        st.rerun()
+    upload_column, recent_column = st.columns([1.65, 1])
+    with upload_column:
+        st.markdown(
+            """
+            <div class="dashboard-panel-anchor"></div>
+            <div class="panel-title">Get Started</div>
+            <p class="panel-copy">Upload one or more resumes and let ResuMatch identify a suitable professional category.</p>
+            """,
+            unsafe_allow_html=True,
+        )
+        uploaded_files = st.file_uploader(
+            "Drop PDF or TXT resumes here",
+            type=["pdf", "txt"],
+            accept_multiple_files=True,
+            key="dashboard_resume_uploader",
+            label_visibility="collapsed",
+            help="Upload one or more candidate resumes.",
+        )
+        if uploaded_files:
+            st.caption(f"{len(uploaded_files)} file(s) ready to screen.")
+        st.button(
+            "Screen Resumes  →",
+            type="primary",
+            use_container_width=True,
+            on_click=handle_dashboard_screening_click,
+        )
+        if st.session_state.pop("dashboard_screening_requested", False):
+            if model_ready:
+                st.session_state.latest_results = analyze_uploaded_files(
+                    uploaded_files,
+                    classifier,
+                    tfidf,
+                    lemmatizer,
+                    stop_words,
+                )
+                st.rerun()
+            else:
+                st.error(f"Unable to screen resumes: {model_error}")
 
-    st.markdown('<div class="section-title">How it works</div>', unsafe_allow_html=True)
-    col1, col2, col3 = st.columns(3)
-    with col1:
+    with recent_column:
         st.markdown(
-            '<div class="info-card"><h3>01 · Upload resumes</h3><p>Select PDF or TXT resume files. You can upload multiple resumes in one batch.</p></div>',
+            '<div class="dashboard-panel-anchor"></div><div class="panel-title">Recent Classifications</div><p class="panel-copy">Your latest screening results will appear here.</p>',
             unsafe_allow_html=True,
         )
-    with col2:
+        if history:
+            recent_rows = "".join(
+                (
+                    '<div class="recent-record">'
+                    f'<span>{html.escape(str(item["File Name"]))}</span>'
+                    f'<span class="recent-category">{html.escape(str(item["Predicted Category"]))}</span>'
+                    '</div>'
+                )
+                for item in history[:4]
+            )
+            st.markdown(f'<div>{recent_rows}</div>', unsafe_allow_html=True)
+        else:
+            st.markdown(
+                '<div class="recent-empty"><span>▣</span><strong>Nothing screened yet</strong><span>Drop resumes or start a batch to see predictions here.</span></div>',
+                unsafe_allow_html=True,
+            )
+
         st.markdown(
-            '<div class="info-card"><h3>02 · NLP processing</h3><p>Resume text is cleaned, stopwords are removed, and words are lemmatized before TF-IDF conversion.</p></div>',
-            unsafe_allow_html=True,
-        )
-    with col3:
-        st.markdown(
-            '<div class="info-card"><h3>03 · Category prediction</h3><p>The trained classifier predicts the closest available professional category for each resume.</p></div>',
+            f'<div class="panel-footnote">{len(LABEL_TO_CATEGORY)} professional categories supported · Human review recommended</div>',
             unsafe_allow_html=True,
         )
 
-    if history:
-        st.markdown('<div class="section-title">Recent Screening Activity</div>', unsafe_allow_html=True)
-        st.dataframe(history[:5], use_container_width=True, hide_index=True)
+    st.markdown('<div class="dashboard-section-space"></div>', unsafe_allow_html=True)
+
+    how_column, system_column = st.columns([2.35, 1])
+    with how_column:
+        st.markdown(
+            '<div class="dashboard-panel-anchor"></div>'
+            '<div class="process-header">'
+            '<div class="panel-title" style="margin:0;">How it works</div>'
+            '<div class="process-engine">NLP + TF-IDF + ML</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        how_1, how_2, how_3 = st.columns(3)
+        with how_1:
+            st.markdown(
+                '<div class="process-step"><span class="process-number">01</span><div><h3>1. Extract Text</h3><p>Pull clean candidate text from uploaded PDF and TXT files.</p></div></div>',
+                unsafe_allow_html=True,
+            )
+        with how_2:
+            st.markdown(
+                '<div class="process-step"><span class="process-number">02</span><div><h3>2. Score Skills</h3><p>Weight domain keywords using trained TF-IDF features.</p></div></div>',
+                unsafe_allow_html=True,
+            )
+        with how_3:
+            st.markdown(
+                '<div class="process-step"><span class="process-number">03</span><div><h3>3. Predict Role</h3><p>Suggest the best-fit job category for recruiter review.</p></div></div>',
+                unsafe_allow_html=True,
+            )
+
+    with system_column:
+        st.markdown(
+            """
+            <div class="dashboard-panel-anchor"></div>
+            <div class="panel-title">System Overview</div>
+            <div class="system-overview">
+                ResuMatch helps organize resume screening. Predictions should be reviewed by a human recruiter.
+                <br><br><strong>Pipeline</strong><br>TF-IDF · Linear ML
+                <br><strong>Supported files</strong><br>PDF · TXT
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 # ------------------------------------------------------------
 # RESUME SCREENING
@@ -655,53 +1234,13 @@ elif selected_page == "Resume Screening":
         if uploaded_files:
             st.caption(f"{len(uploaded_files)} file(s) selected.")
             if st.button("Analyze Selected Resumes", type="primary", use_container_width=True):
-                results = []
-                progress = st.progress(0, text="Starting resume analysis...")
-
-                for index, uploaded_file in enumerate(uploaded_files):
-                    progress.progress(
-                        (index + 1) / len(uploaded_files),
-                        text=f"Analyzing {uploaded_file.name}...",
-                    )
-
-                    try:
-                        resume_text = extract_resume_text(uploaded_file)
-                        if not resume_text.strip():
-                            raise ValueError("No text could be extracted. This may be a scanned PDF.")
-
-                        category = predict_resume(
-                            resume_text,
-                            classifier,
-                            tfidf,
-                            lemmatizer,
-                            stop_words,
-                        )
-
-                        file_signature = f"{uploaded_file.name}:{len(uploaded_file.getvalue())}:{category}"
-                        if file_signature not in st.session_state.processed_files:
-                            add_history(uploaded_file.name, category, len(resume_text))
-                            st.session_state.processed_files.add(file_signature)
-
-                        results.append(
-                            {
-                                "Resume": uploaded_file.name,
-                                "Predicted Category": category,
-                                "Characters Extracted": len(resume_text),
-                                "Status": "Completed",
-                            }
-                        )
-                    except Exception as exc:
-                        results.append(
-                            {
-                                "Resume": uploaded_file.name,
-                                "Predicted Category": "—",
-                                "Characters Extracted": 0,
-                                "Status": f"Error: {exc}",
-                            }
-                        )
-
-                progress.empty()
-                st.session_state.latest_results = results
+                st.session_state.latest_results = analyze_uploaded_files(
+                    uploaded_files,
+                    classifier,
+                    tfidf,
+                    lemmatizer,
+                    stop_words,
+                )
 
         latest_results = st.session_state.get("latest_results", [])
         if latest_results:
@@ -780,14 +1319,14 @@ elif selected_page == "Screening History":
 elif selected_page == "About Project":
     render_hero(
         "PROJECT INFORMATION",
-        "About ResumeIQ",
+        "About ResuMatch",
         "An NLP-powered resume classification and professional category identification system.",
     )
 
     st.markdown('<div class="section-title">Project Overview</div>', unsafe_allow_html=True)
     st.markdown(
         """
-        ResumeIQ is a resume screening application that processes resume text and predicts
+        ResuMatch is a resume screening application that processes resume text and predicts
         a professional category using a previously trained machine-learning classifier.
         It is designed to support early-stage organization of candidate profiles.
         """,
@@ -803,17 +1342,13 @@ elif selected_page == "About Project":
         st.markdown('<div class="info-card"><h3>TF-IDF + ML</h3><p>Text feature extraction and resume category prediction.</p></div>', unsafe_allow_html=True)
 
     st.markdown('<div class="section-title">Supported Professional Categories</div>', unsafe_allow_html=True)
-    chips = "".join(
-        f'<span class="category-chip">{html.escape(category)}</span>'
+    category_boxes = "".join(
+        f'<div class="category-box">{html.escape(category)}</div>'
         for category in LABEL_TO_CATEGORY.values()
     )
-    st.markdown(f'<div>{chips}</div>', unsafe_allow_html=True)
-
-    st.markdown('<div class="section-title">Important Note</div>', unsafe_allow_html=True)
-    st.warning(
-        "ResumeIQ is a decision-support tool, not a hiring decision-maker. "
-        "Predictions may be incorrect or biased; recruiters should review resumes manually "
-        "and never reject a candidate solely because of an automated category prediction."
+    st.markdown(
+        f'<div class="category-grid">{category_boxes}</div>',
+        unsafe_allow_html=True,
     )
 
 # ------------------------------------------------------------
