@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Resume Screening App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Resume Screening App</h1>
+        <form method="POST">
+            <textarea name="resume" placeholder="Paste your resume here..." required></textarea><br>
+            <button type="submit">Predict Category</button>
+        </form>
+        {% if prediction %}
+            <div class="result">
+                Predicted Job Category: <strong>{{ prediction }}</strong>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
