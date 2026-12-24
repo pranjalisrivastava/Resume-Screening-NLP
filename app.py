@@ -302,6 +302,22 @@ st.markdown(
         margin: 0;
     }
 
+    .author-card {
+        display: flex;
+        min-height: 100px;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        border: 1px solid #e2e5f6;
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: 0 4px 12px rgba(29, 36, 50, .05);
+        color: #283452;
+        font-size: 20px;
+        font-weight: 800;
+        text-align: center;
+    }
+
     .category-grid {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1373,6 +1389,14 @@ elif selected_page == "About Project":
         f'<div class="category-grid">{category_boxes}</div>',
         unsafe_allow_html=True,
     )
+
+    st.markdown('<div class="section-title">Project Details</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">Designed by</div>', unsafe_allow_html=True)
+    author_1, author_2 = st.columns(2)
+    with author_1:
+        st.markdown('<div class="author-card">Pranjali Srivastava</div>', unsafe_allow_html=True)
+    with author_2:
+        st.markdown('<div class="author-card">Simran</div>', unsafe_allow_html=True)
 
 # ------------------------------------------------------------
 # FOOTER
