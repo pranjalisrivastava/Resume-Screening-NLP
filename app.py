@@ -514,6 +514,29 @@ st.markdown(
         box-shadow: 0 7px 16px rgba(80, 69, 189, .18);
     }
 
+    div[data-testid="stDownloadButton"] > button {
+        background: linear-gradient(100deg, #635bdb, #5145bd) !important;
+        color: #ffffff !important;
+        border: 0 !important;
+        border-radius: 10px !important;
+        padding: 12px 18px !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+    }
+
+    div[data-testid="stDownloadButton"] > button *,
+    div[data-testid="stDownloadButton"] > button p {
+        color: #ffffff !important;
+        fill: #ffffff !important;
+    }
+
+    div[data-testid="stDownloadButton"] > button:hover {
+        background: linear-gradient(100deg, #5145bd, #4338a8) !important;
+        color: #ffffff !important;
+        transform: translateY(-1px);
+        box-shadow: 0 7px 16px rgba(80, 69, 189, .18);
+    }
+
     [data-testid="stFileUploader"] {
         background: #ffffff;
         border: 1px dashed #d9d6ce;
