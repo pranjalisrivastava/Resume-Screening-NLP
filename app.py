@@ -9,7 +9,7 @@ from pathlib import Path
 from datetime import datetime
 from collections import Counter
 
-# Optional PDF reader. Install with: python -m pip install pypdf
+# Optional PDF reader
 try:
     from pypdf import PdfReader
 except ImportError:
@@ -1390,8 +1390,7 @@ elif selected_page == "About Project":
         unsafe_allow_html=True,
     )
 
-    st.markdown('<div class="section-title">Project Details</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-subtitle">Designed by</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Developed by</div>', unsafe_allow_html=True)
     author_1, author_2 = st.columns(2)
     with author_1:
         st.markdown('<div class="author-card">Pranjali Srivastava</div>', unsafe_allow_html=True)
