@@ -165,24 +165,33 @@ st.markdown(
         margin-left: auto;
     }
 
-    [data-testid="stRadioOption"] > div > div:first-child {
-        display: none;
-    }
-
     [data-testid="stRadio"] label {
         flex: 1 1 auto;
         text-align: center;
         padding: 10px 14px;
         border-radius: 999px;
-        color: #4d5665 !important;
         font-size: 14px;
         white-space: nowrap;
     }
 
+    [data-testid="stRadioOption"] > div > div:first-child {
+        display: none !important;
+    }
+
+    [data-testid="stRadio"] [role="radiogroup"] label,
+    [data-testid="stRadio"] [role="radiogroup"] label * {
+        color: #4d5665 !important;
+        opacity: 1 !important;
+    }
+
     [data-testid="stRadio"] label:has(input:checked) {
         background: #f0eee9;
-        color: #182033 !important;
         font-weight: 700;
+    }
+
+    [data-testid="stRadio"] [role="radiogroup"] label:has(input:checked),
+    [data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) * {
+        color: #182033 !important;
     }
 
     .hero {
